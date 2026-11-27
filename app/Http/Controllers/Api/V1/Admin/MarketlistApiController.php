@@ -17,6 +17,7 @@ use App\Http\Resources\Admin\MarketlistOrderItemResource;
 use Gate;
 use Illuminate\Http\Request;
 use Illuminate\Http\Response;
+use Illuminate\Support\Facades\DB;
 use Carbon\Carbon;
 use PDF;
 
@@ -199,23 +200,25 @@ class MarketlistApiController extends Controller
 
     }
 
-    public function updateDataOnly(Request $request, Marketlist $marketlist)
+    public function updateDataOnly(UpdateMarketlistRequest $request, Marketlist $marketlist)
     {
         // dd($request->all());
-        $marketlist = Marketlist::where('id', $request->id)->first();
         // return response()->json($request->all());
-        $marketlist->update($request->all());
-        $marketlist->items()->delete();
-        foreach ($request->items as $itemData) {
-            $item = MarketlistOrderItem::create([
-                'item_id' => $itemData['item_id'],
-                'ml_id' => $marketlist->id,
-                'required_date' => $itemData['required_date'],
-                'qty' => $itemData['qty'],
-                'satuan' => $itemData['satuan'],
-                'notes' => $itemData['notes'] ?? '',
-            ]);
-        }
+        $marketlist->update($request->only(['event', 'bu_id', 'site_id']));
+
+        DB::transaction(function () use ($request, $marketlist) {
+            $marketlist->items()->delete();
+            foreach ($request->items as $itemData) {
+                MarketlistOrderItem::create([
+                    'item_id' => $itemData['item_id'],
+                    'ml_id' => $marketlist->id,
+                    'required_date' => $itemData['required_date'],
+                    'qty' => $itemData['qty'],
+                    'satuan' => $itemData['satuan'],
+                    'notes' => $itemData['notes'] ?? '',
+                ]);
+            }
+        });
 
         return new MarketlistResource($marketlist->load(['user', 'site', 'bu', 'items']));
 

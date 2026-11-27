@@ -60,7 +60,7 @@ Route::group(['prefix' => 'v1', 'as' => 'api.', 'namespace' => 'App\Http\Control
     Route::post('marketlists/rejectData', 'MarketlistApiController@rejectData')->name('marketlists.rejectData');
     Route::match(['post', 'put','patch'], 'marketlists/approveData/{id}', 'MarketlistApiController@approveData')->name('marketlists.approveData');
 
-    Route::put('marketlists/updateDataOnly/{id}', 'MarketlistApiController@updateDataOnly')->name('marketlists.updateDataOnly');
+    Route::put('marketlists/updateDataOnly/{marketlist}', 'MarketlistApiController@updateDataOnly')->name('marketlists.updateDataOnly');
     Route::resource('marketlists', 'MarketlistApiController');
 
     Route::resource('marketlist-dones', 'MarketlistDoneApiController')->parameters(['marketlist-dones' => 'marketlists']);

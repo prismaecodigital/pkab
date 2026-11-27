@@ -154,13 +154,8 @@ function initialState() {
       dispatch('Alert/resetState', null, { root: true })
   
       return new Promise((resolve, reject) => {
-        let params = objectToFormData(state.entry, {
-          indices: true,
-          booleansAsIntegers: true
-        })
-        params.set('_method', 'PUT')
         axios
-          .post(`${route}/updateDataOnly/${state.entry.id}`, params)
+          .put(`${route}/updateDataOnly/${state.entry.id}`, state.entry)
           .then(response => {
             resolve(response)
           })
