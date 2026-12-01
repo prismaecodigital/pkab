@@ -223,7 +223,7 @@ function initialState() {
       })
     },
     fetchShowData({ commit, dispatch }, id) {
-      axios.get(`${route}/${id}`).then(response => {
+      return axios.get(`${route}/${id}`).then(response => {
         commit('setEntry', response.data.data)
       })
     },

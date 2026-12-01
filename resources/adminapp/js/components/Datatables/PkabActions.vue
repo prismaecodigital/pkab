@@ -39,6 +39,7 @@
       :extra-text="dialog.extraText"
       :danger="dialog.danger"
       :error="dialog.error"
+      :loading="isSubmitting"
       @confirm="onConfirm"
       @extra="openReject"
       @cancel="closeDialog"
@@ -57,6 +58,7 @@ export default {
   props: ['row', 'xprops'],
   data() {
     return {
+      isSubmitting: false,
       dialog: {
         visible: false,
         mode: 'approve',
@@ -91,6 +93,7 @@ export default {
       }
     },
     openReject() {
+      if (this.isSubmitting) return
       this.dialog = {
         ...this.dialog,
         mode: 'reject',
@@ -105,34 +108,47 @@ export default {
       }
     },
     closeDialog() {
+      if (this.isSubmitting) return
       this.dialog = { ...this.dialog, visible: false }
     },
     onConfirm(value) {
+      if (this.isSubmitting) return
+
       if (this.dialog.mode === 'reject') {
         if (!value) {
           this.dialog = { ...this.dialog, error: 'Masukkan Alasan' }
           return
         }
+        this.isSubmitting = true
+        this.dialog = { ...this.dialog, error: '' }
         this.$store
           .dispatch(this.xprops.module + '/rejectData', { id: this.dialog.id, ket: value })
           .then(() => {
-            this.closeDialog()
+            this.dialog = { ...this.dialog, visible: false }
             this.$eventHub.$emit('reject-success')
           })
           .catch(error => {
             this.dialog = { ...this.dialog, error: this.errorMessage(error) }
           })
+          .finally(() => {
+            this.isSubmitting = false
+          })
         return
       }
 
+      this.isSubmitting = true
+      this.dialog = { ...this.dialog, error: '' }
       this.$store
         .dispatch(this.xprops.module + '/approveData', this.dialog.id)
         .then(() => {
-          this.closeDialog()
+          this.dialog = { ...this.dialog, visible: false }
           this.$eventHub.$emit('approve-success')
         })
         .catch(error => {
           this.dialog = { ...this.dialog, error: this.errorMessage(error) }
+        })
+        .finally(() => {
+          this.isSubmitting = false
         })
     },
     errorMessage(error) {

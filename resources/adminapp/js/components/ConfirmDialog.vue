@@ -9,14 +9,16 @@
         v-model="value"
         class="pkab-dialog-input"
         :placeholder="placeholder"
+        :disabled="loading"
         @keyup.enter="onConfirm"
       />
       <p v-if="error" class="pkab-dialog-error">{{ error }}</p>
       <div class="pkab-dialog-actions">
-        <button type="button" class="btn btn-default" @click="onCancel">{{ cancelText }}</button>
-        <button v-if="extraText" type="button" class="btn btn-danger" @click="$emit('extra')">{{ extraText }}</button>
-        <button type="button" class="btn" :class="danger ? 'btn-danger' : 'btn-info'" @click="onConfirm">
-          {{ confirmText }}
+        <button type="button" class="btn btn-default" :disabled="loading" @click="onCancel">{{ cancelText }}</button>
+        <button v-if="extraText" type="button" class="btn btn-danger" :disabled="loading" @click="onExtra">{{ extraText }}</button>
+        <button type="button" class="btn" :class="danger ? 'btn-danger' : 'btn-info'" :disabled="loading" @click="onConfirm">
+          <span v-if="loading" class="pkab-dialog-spinner" aria-hidden="true"></span>
+          {{ loading ? loadingText : confirmText }}
         </button>
       </div>
     </div>
@@ -36,7 +38,9 @@ export default {
     cancelText: { type: String, default: 'Cancel' },
     extraText: { type: String, default: '' },
     danger: { type: Boolean, default: false },
-    error: { type: String, default: '' }
+    error: { type: String, default: '' },
+    loading: { type: Boolean, default: false },
+    loadingText: { type: String, default: 'Processing...' }
   },
   data () {
     return { value: '' }
@@ -53,13 +57,19 @@ export default {
   },
   methods: {
     onConfirm () {
+      if (this.loading) return
       if (this.input && !this.value.trim()) {
         this.$emit('confirm', '')
         return
       }
       this.$emit('confirm', this.value.trim())
     },
+    onExtra () {
+      if (this.loading) return
+      this.$emit('extra')
+    },
     onCancel () {
+      if (this.loading) return
       this.$emit('cancel')
     }
   }
@@ -109,5 +119,26 @@ export default {
   display: flex;
   justify-content: flex-end;
   gap: 8px;
+}
+.pkab-dialog-actions button:disabled {
+  opacity: 0.65;
+  cursor: not-allowed;
+  pointer-events: none;
+}
+.pkab-dialog-spinner {
+  display: inline-block;
+  width: 14px;
+  height: 14px;
+  margin-right: 6px;
+  vertical-align: -2px;
+  border: 2px solid rgba(255, 255, 255, 0.4);
+  border-top-color: #fff;
+  border-radius: 50%;
+  animation: pkab-dialog-spin 0.7s linear infinite;
+}
+@keyframes pkab-dialog-spin {
+  to {
+    transform: rotate(360deg);
+  }
 }
 </style>

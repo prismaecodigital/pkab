@@ -11,6 +11,7 @@
       :extra-text="dialog.extraText"
       :danger="dialog.danger"
       :error="dialog.error"
+      :loading="isSubmitting"
       @confirm="onDialogConfirm"
       @cancel="closeDialog"
     />
@@ -178,13 +179,25 @@
           <div v-if="$can(entry.status)" class="card-body">
             <div class="row">
               <div class="col-lg-3">
-                <button type='button' class="btn btn-info" @click.prevent="approveData(entry)">
-                  Approve
+                <button
+                  type="button"
+                  class="btn btn-info"
+                  :disabled="isSubmitting || loading"
+                  @click.prevent="approveData(entry)"
+                >
+                  <i v-if="isSubmitting && dialog.mode === 'approve'" class="fa fa-circle-o-notch fa-spin"></i>
+                  {{ isSubmitting && dialog.mode === 'approve' ? 'Processing...' : 'Approve' }}
                 </button>
               </div>
               <div class="col-lg-3">
-                <button type='button' class="btn btn-danger" @click.prevent="rejectData(entry)">
-                  Reject
+                <button
+                  type="button"
+                  class="btn btn-danger"
+                  :disabled="isSubmitting || loading"
+                  @click.prevent="rejectData(entry)"
+                >
+                  <i v-if="isSubmitting && dialog.mode === 'reject'" class="fa fa-circle-o-notch fa-spin"></i>
+                  {{ isSubmitting && dialog.mode === 'reject' ? 'Processing...' : 'Reject' }}
                 </button>
               </div>
             </div>
@@ -216,6 +229,7 @@ export default {
   },
   data() {
     return {
+      isSubmitting: false,
       dialog: {
         visible: false,
         mode: 'approve',
@@ -254,7 +268,7 @@ export default {
     this.resetState()
   },
   computed: {
-    ...mapGetters('PkabItemsSingle', ['entry', 'jsonData', 'mergedData', 'timelineData']),
+    ...mapGetters('PkabItemsSingle', ['entry', 'jsonData', 'mergedData', 'timelineData', 'loading']),
   },
   watch: {
     '$route.params.id': {
@@ -271,7 +285,7 @@ export default {
     }
   },
   methods: {
-    ...mapActions('PkabItemsSingle', ['fetchShowData', 'loading', 'resetState', 'approveData', 'updateData', 'setItemName', 'updateMergedData',
+    ...mapActions('PkabItemsSingle', ['fetchShowData', 'resetState', 'approveData', 'updateData', 'setItemName', 'updateMergedData',
       'rejectData',
       'setItemMerk',
       'setItemSpesifikasi',
@@ -319,6 +333,7 @@ export default {
       this.setItemSatuan({index, val})
     },
     approveData(id) {
+      if (this.isSubmitting || this.loading) return
       this.dialog = {
         visible: true,
         mode: 'approve',
@@ -335,6 +350,7 @@ export default {
       }
     },
     rejectData(id) {
+      if (this.isSubmitting || this.loading) return
       this.dialog = {
         visible: true,
         mode: 'reject',
@@ -351,6 +367,7 @@ export default {
       }
     },
     closeDialog() {
+      if (this.isSubmitting) return
       this.dialog = { ...this.dialog, visible: false }
     },
     errorMessage(error) {
@@ -359,33 +376,45 @@ export default {
         || 'Request failed'
     },
     onDialogConfirm(value) {
+      if (this.isSubmitting) return
+
       if (this.dialog.mode === 'reject') {
         if (!value) {
           this.dialog = { ...this.dialog, error: 'Masukkan Alasan' }
           return
         }
+        this.isSubmitting = true
+        this.dialog = { ...this.dialog, error: '' }
         this.$store
           .dispatch(this.xprops.module + '/rejectData', { id: this.dialog.id.id, ket: value })
+          .then(() => this.fetchShowData(this.$route.params.id).catch(() => {}))
           .then(() => {
-            this.closeDialog()
-            this.fetchShowData(this.$route.params.id)
+            this.dialog = { ...this.dialog, visible: false }
             this.$eventHub.$emit('reject-success')
           })
           .catch(error => {
             this.dialog = { ...this.dialog, error: this.errorMessage(error) }
           })
+          .finally(() => {
+            this.isSubmitting = false
+          })
         return
       }
 
+      this.isSubmitting = true
+      this.dialog = { ...this.dialog, error: '' }
       this.$store
         .dispatch(this.xprops.module + '/updateData', this.dialog.id)
+        .then(() => this.fetchShowData(this.$route.params.id).catch(() => {}))
         .then(() => {
-          this.closeDialog()
-          this.fetchShowData(this.$route.params.id)
+          this.dialog = { ...this.dialog, visible: false }
           this.$eventHub.$emit('approve-success')
         })
         .catch(error => {
           this.dialog = { ...this.dialog, error: this.errorMessage(error) }
+        })
+        .finally(() => {
+          this.isSubmitting = false
         })
     },
   }
