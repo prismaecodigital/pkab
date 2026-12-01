@@ -122,13 +122,8 @@ function initialState() {
       commit('setLoading', true)
       dispatch('Alert/resetState', null, { root: true })
       return new Promise((resolve, reject) => {
-        let params = objectToFormData(state.entry, {
-          indices: true,
-          booleansAsIntegers: true
-        })
-        params.set('_method', 'PUT')
         axios
-          .post(`${route}/approveData/${state.entry.id}`, params)
+          .post(`${route}/approveData/${state.entry.id}`, state.entry)
           .then(response => {
             resolve(response)
           })
